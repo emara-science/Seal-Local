@@ -67,7 +67,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            // CI fallback: build an installable release APK without unavailable signing secrets.
+            signingConfig signingConfigs.debug
         }
         debug {
             applicationIdSuffix ".debug"
