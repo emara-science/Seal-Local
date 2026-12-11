@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "support/seal-local/qr-resume.patch.gz.b64"
+      - ".github/workflows/seal-local-qr-resume.yml"
   workflow_dispatch:
 
 permissions:
