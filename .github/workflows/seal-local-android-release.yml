@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/seal-local-android-release.yml"
+      - ".github/workflows/build_android_apk.yml"
   workflow_dispatch:
 
 permissions:
