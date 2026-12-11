@@ -1,5 +1,5 @@
 name: Seal Local optimized Android Release
-# Builds a split-per-ABI, installable release APK.
+# Builds a split-per-ABI, installable release APK without signing secrets.
 
 on:
   push:
