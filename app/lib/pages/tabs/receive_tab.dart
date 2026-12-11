@@ -6,6 +6,7 @@ import 'package:localsend_app/pages/changelog_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
+import 'package:localsend_app/pages/transfer_stats_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
@@ -235,6 +236,17 @@ class _CornerButtons extends StatelessWidget {
                     await context.push(() => const ReceiveHistoryPage());
                   },
                   child: const Icon(Icons.history),
+                ),
+              ),
+            if (!showAdvanced)
+              AnimatedOpacity(
+                opacity: showHistoryButton ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: CustomIconButton(
+                  onPressed: () async {
+                    await context.push(() => const TransferStatsPage());
+                  },
+                  child: const Icon(Icons.analytics_outlined),
                 ),
               ),
             CustomIconButton(

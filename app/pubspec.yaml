@@ -1,5 +1,5 @@
 name: localsend_app
-description: An open source cross-platform alternative to AirDrop
+description: Seal Local — private local-network file sharing
 homepage: https://localsend.org/
 publish_to: "none"
 resolution: workspace

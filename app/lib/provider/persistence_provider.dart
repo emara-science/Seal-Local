@@ -54,6 +54,7 @@ const _stunServers = 'ls_stun_servers';
 
 // Received file history
 const _receiveHistory = 'ls_receive_history';
+const _sendHistory = 'seal_local_send_history';
 
 // Favorites
 const _favorites = 'ls_favorites';
@@ -263,6 +264,16 @@ class PersistenceService {
   Future<void> setReceiveHistory(List<ReceiveHistoryEntry> entries) async {
     final historyRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
     await _prefs.setStringList(_receiveHistory, historyRaw);
+  }
+
+  /// Seal Local: durable outgoing transfer records.
+  List<Map<String, dynamic>> getSendHistory() {
+    final raw = _prefs.getStringList(_sendHistory) ?? [];
+    return raw.map((entry) => (jsonDecode(entry) as Map).cast<String, dynamic>()).toList();
+  }
+
+  Future<void> setSendHistory(List<Map<String, dynamic>> entries) async {
+    await _prefs.setStringList(_sendHistory, entries.map(jsonEncode).toList());
   }
 
   List<FavoriteDevice> getFavorites() {

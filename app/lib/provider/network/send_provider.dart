@@ -13,6 +13,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/send_history_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -556,10 +557,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       files: files.values.toList(),
     );
 
-    _finish(sessionId: sessionId);
+    await _finish(sessionId: sessionId);
   }
 
-  void _finish({required String sessionId}) {
+  Future<void> _finish({required String sessionId}) async {
     final sessionState = state[sessionId];
     if (sessionState == null) {
       return;
@@ -567,6 +568,30 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     // The transfer is over, the process no longer needs to be kept alive for it.
     TransferNotification.stop(sessionId);
+
+    final statuses = ref.read(fileTransferProvider).getData()[sessionId] ?? const <String, FileTransfer>{};
+    final hasError = statuses.values.any((transfer) => transfer.status == FileStatus.failed);
+    final canceled = state[sessionId]!.status != SessionStatus.sending;
+    final totalBytes = sessionState.files.values.fold<int>(0, (sum, file) => sum + file.file.size);
+    await ref.redux(sendHistoryProvider).dispatchAsync(AddSendHistoryAction({
+      'sessionId': sessionId,
+      'target': sessionState.target.alias,
+      'targetDevice': sessionState.target.deviceModel,
+      'fileCount': sessionState.files.length,
+      'totalBytes': totalBytes,
+      'successfulFiles': statuses.values.where((t) => t.status == FileStatus.finished).length,
+      'failedFiles': statuses.values.where((t) => t.status == FileStatus.failed).length,
+      'files': sessionState.files.entries.map((entry) {
+        final transfer = statuses[entry.key];
+        return {
+          'name': entry.value.file.fileName,
+          'size': entry.value.file.size,
+          'status': transfer?.status.name ?? 'queue',
+        };
+      }).toList(),
+      'status': canceled ? 'canceled' : (hasError ? 'failed' : 'completed'),
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+    }));
 
     if (state[sessionId]!.status != SessionStatus.sending) {
       _logger.info('Transfer was canceled.');
@@ -638,7 +663,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     if (isRetry) {
       if (state[sessionId] != null && ref.read(fileTransferProvider).getStatuses(sessionId).isFinishedOrError) {
-        _finish(sessionId: sessionId);
+        await _finish(sessionId: sessionId);
       }
     }
   }
