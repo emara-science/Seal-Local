@@ -1,0 +1,16 @@
+name: Seal Local optimized Android Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/seal-local-android-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-release:
+    uses: ./.github/workflows/build_android_apk.yml
+    secrets: inherit
