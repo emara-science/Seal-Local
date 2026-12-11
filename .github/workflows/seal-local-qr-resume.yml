@@ -6,6 +6,7 @@ on:
     paths:
       - "support/seal-local/qr-resume.patch.gz.b64"
       - ".github/workflows/seal-local-qr-resume.yml"
+      - "support/seal-local/qr-resume.trigger"
   workflow_dispatch:
 
 permissions:
@@ -27,7 +28,7 @@ jobs:
           base64 -d support/seal-local/qr-resume.patch.gz.b64 | gzip -dc > /tmp/seal-local-qr-resume.patch
           git apply --check /tmp/seal-local-qr-resume.patch
           git apply /tmp/seal-local-qr-resume.patch
-          rm support/seal-local/qr-resume.patch.gz.b64
+          rm support/seal-local/qr-resume.patch.gz.b64 support/seal-local/qr-resume.trigger
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
