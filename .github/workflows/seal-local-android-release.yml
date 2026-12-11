@@ -1,4 +1,5 @@
 name: Seal Local optimized Android Release
+# Builds a split-per-ABI, installable release APK.
 
 on:
   push:
