@@ -189,6 +189,13 @@ class SendTab extends StatelessWidget {
                   ),
                 ),
                 Tooltip(
+                  message: 'Pair with QR code',
+                  child: CustomIconButton(
+                    onPressed: () async => vm.onTapQr(context),
+                    child: const Icon(Icons.qr_code_scanner),
+                  ),
+                ),
+                Tooltip(
                   message: t.dialogs.favoriteDialog.title,
                   child: CustomIconButton(
                     onPressed: () async => await vm.onTapFavorite(context),

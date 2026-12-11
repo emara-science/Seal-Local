@@ -17,6 +17,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
+import 'package:localsend_app/widget/dialogs/qr_pairing_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -30,6 +31,7 @@ class SendTabVm {
   final List<FavoriteDevice> favoriteDevices;
   final Future<void> Function(BuildContext context) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
+  final Future<void> Function(BuildContext context) onTapQr;
   final Future<void> Function(BuildContext context, SendMode mode) onTapSendMode;
   final Future<void> Function(BuildContext context, Device device) onTapDevice;
   final Future<void> Function(BuildContext context, Device device) onTapDeviceMultiSend;
@@ -42,6 +44,7 @@ class SendTabVm {
     required this.favoriteDevices,
     required this.onTapAddress,
     required this.onTapFavorite,
+    required this.onTapQr,
     required this.onTapSendMode,
     required this.onTapDevice,
     required this.onTapDeviceMultiSend,
@@ -88,6 +91,26 @@ final sendTabVmProvider = ViewProvider((ref) {
               background: false,
             );
       }
+    },
+    onTapQr: (context) async {
+      final device = await showDialog<Device?>(
+        context: context,
+        builder: (_) => const QrPairingDialog(),
+      );
+      if (device == null || !context.mounted) return;
+
+      var files = ref.read(selectedSendingFilesProvider);
+      if (files.isEmpty) {
+        await AddFileDialog.open(context: context, options: pickerOptions);
+      }
+      files = ref.read(selectedSendingFilesProvider);
+      if (files.isEmpty || !context.mounted) return;
+
+      await ref.notifier(sendProvider).startSession(
+        target: device,
+        files: files,
+        background: false,
+      );
     },
     onTapFavorite: (context) async {
       final device = await showDialog<Device?>(

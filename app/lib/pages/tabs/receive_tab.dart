@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -9,6 +11,7 @@ import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/transfer_stats_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
+import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
@@ -18,6 +21,7 @@ import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
 import 'package:localsend_app/widget/column_list_view.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
+import 'package:localsend_app/widget/dialogs/qr_dialog.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/rotating_widget.dart';
@@ -134,6 +138,8 @@ class _ReceiveTabState extends State<ReceiveTab> {
           showAdvanced: _showAdvanced,
           showHistoryButton: _showHistoryButton,
           toggleAdvanced: _toggleAdvanced,
+          localIps: localIps,
+          serverOnline: serverState != null,
         ),
       ],
     );
@@ -202,11 +208,15 @@ class _CornerButtons extends StatelessWidget {
   final bool showAdvanced;
   final bool showHistoryButton;
   final Future<void> Function() toggleAdvanced;
+  final List<String> localIps;
+  final bool serverOnline;
 
   const _CornerButtons({
     required this.showAdvanced,
     required this.showHistoryButton,
     required this.toggleAdvanced,
+    required this.localIps,
+    required this.serverOnline,
   });
 
   @override
@@ -248,6 +258,30 @@ class _CornerButtons extends StatelessWidget {
                   },
                   child: const Icon(Icons.analytics_outlined),
                 ),
+              ),
+            if (localIps.isNotEmpty && serverOnline)
+              CustomIconButton(
+                key: const ValueKey('pair-qr-btn'),
+                onPressed: () async {
+                  final device = context.ref.read(deviceFullInfoProvider);
+                  final data = jsonEncode({
+                    'type': 'seal-local-pair',
+                    'version': 1,
+                    'ips': localIps,
+                    'port': device.port,
+                    'https': device.https,
+                    'fingerprint': device.fingerprint,
+                    'alias': device.alias,
+                  });
+                  await showDialog<void>(
+                    context: context,
+                    builder: (_) => QrDialog(
+                      data: data,
+                      label: 'Seal Local • ${device.alias}',
+                    ),
+                  );
+                },
+                child: const Icon(Icons.qr_code_2),
               ),
             CustomIconButton(
               key: const ValueKey('info-btn'),

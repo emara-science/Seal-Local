@@ -16,10 +16,8 @@ import 'package:typed_isolates/typed_isolates.dart';
 /// How many files of a [HttpUploadFilesTask] are uploaded in parallel.
 const _concurrency = 2;
 
-/// How often a single file is uploaded at most when the receiver keeps
-/// rejecting it with a checksum mismatch (HTTP 422).
-/// Must not exceed MAX_UPLOAD_ATTEMPTS of the Rust server which stops
-/// accepting retries at some point.
+/// Maximum attempts for one file. The receiver's Rust server uses the same
+/// limit and keeps the session open while a retry is possible.
 const _maxUploadAttempts = 3;
 
 sealed class BaseHttpUploadTask {}
@@ -193,11 +191,27 @@ Future<void> setupHttpUploadIsolate(
                     );
                 break;
               } on RsHttpClientError_StatusCode catch (e) {
-                if (e.status != 422 || attempt >= _maxUploadAttempts) {
+                final retryableStatus = e.status == 422 || e.status == 408 || e.status == 425 || e.status == 429 || e.status >= 500;
+                if (!retryableStatus || attempt >= _maxUploadAttempts) {
                   rethrow;
                 }
-                // The receiver discarded the file because its checksum did not
-                // match (e.g. the file changed while being read). Send it again.
+                // 422 means the receiver rejected the checksum. The other
+                // statuses are transient server/network conditions. Retry the
+                // complete file using the same session token; the receiver
+                // discards the failed partial attempt before accepting it.
+                await Future<void>.delayed(Duration(milliseconds: 700 * attempt));
+              } on RsHttpClientError_Unreachable {
+                if (attempt >= _maxUploadAttempts || !ref.read(_cancelTokenProvider).containsKey(task.id)) {
+                  rethrow;
+                }
+                // A brief Wi-Fi/network interruption is recoverable while the
+                // receiver's session is still active.
+                await Future<void>.delayed(Duration(milliseconds: 700 * attempt));
+              } on RsHttpClientError_Reqwest {
+                if (attempt >= _maxUploadAttempts || !ref.read(_cancelTokenProvider).containsKey(task.id)) {
+                  rethrow;
+                }
+                await Future<void>.delayed(Duration(milliseconds: 700 * attempt));
               }
             }
 

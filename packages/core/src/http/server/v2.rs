@@ -677,16 +677,16 @@ impl Drop for UploadGuard {
     }
 }
 
-/// How often an upload of the same file may be started, i.e. how often a
-/// sender may retry a file after a checksum mismatch.
-/// Senders must not retry more often than this (see the upload isolate).
+/// Maximum number of upload attempts for one file. Failed network transfers
+/// and checksum mismatches return the file to Pending until this limit is hit.
+/// The sender's upload isolate uses the same limit.
 const MAX_UPLOAD_ATTEMPTS: u8 = 3;
 
 /// Sets the final status of a file and ends the session once all files are done.
 ///
-/// A checksum mismatch resets the file to [FileStatusV2::Pending] (as long as
-/// [MAX_UPLOAD_ATTEMPTS] is not exhausted) so the sender can retry the upload
-/// with the same token; the session stays active in that case.
+/// A failed transfer or checksum mismatch resets the file to
+/// [FileStatusV2::Pending] while attempts remain, so the sender can retry the
+/// same file with the same token; the session stays active in that case.
 async fn finalize_file(v2: &V2State, session_id: &str, file_id: &str, result: SaveResult) {
     let session_ended = {
         let mut slot = v2.session.lock().await;
@@ -700,7 +700,7 @@ async fn finalize_file(v2: &V2State, session_id: &str, file_id: &str, result: Sa
             if file.status == FileStatusV2::InProgress {
                 file.status = match result {
                     SaveResult::Success => FileStatusV2::Finished,
-                    SaveResult::HashMismatch if file.attempts < MAX_UPLOAD_ATTEMPTS => {
+                    SaveResult::Failed | SaveResult::HashMismatch if file.attempts < MAX_UPLOAD_ATTEMPTS => {
                         FileStatusV2::Pending
                     }
                     SaveResult::Failed | SaveResult::HashMismatch => FileStatusV2::Failed,
