@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/seal-local-android-release.yml"
       - ".github/workflows/build_android_apk.yml"
+      - "app/android/app/build.gradle"
   workflow_dispatch:
 
 permissions:
