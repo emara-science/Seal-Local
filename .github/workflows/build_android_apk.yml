@@ -51,6 +51,13 @@ jobs:
           ENCODED_STRING: ${{ secrets.ANDROID_KEY_STORE }}
         run: mkdir secrets && echo $ENCODED_STRING | base64 -di > secrets/android-keystore.jks
 
+      - name: Fix release keystore path
+        working-directory: ${{ env.APK_BUILD_DIR }}
+        run: |
+          printf '\nstoreFile=%s\n' "$APK_BUILD_DIR/secrets/android-keystore.jks" >> app/android/key.properties
+          test -s "$APK_BUILD_DIR/secrets/android-keystore.jks"
+          grep -q '^storeFile=' app/android/key.properties
+
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
